@@ -1393,7 +1393,7 @@ function startVibeTurn(targetKey, promptText, isNewGame, requestedAgent, request
     });
   };
 
-  broadcast({ type: 'agent:start', game: turn.game, agent, copied, prompt: promptText, chatId: chat.id });
+  broadcast({ type: 'agent:start', game: turn.game, agent, model: chat.model, copied, prompt: promptText, chatId: chat.id });
   if (copied) broadcast({ type: 'games', games: listGames() });
 
   const launchAgentProc = spec => {

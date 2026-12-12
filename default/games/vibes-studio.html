@@ -364,7 +364,7 @@
   .chip-btn.danger.confirm { background: color-mix(in srgb, var(--red) 24%, var(--surface)); color: var(--ink); }
   #history-menu {
     position: absolute; z-index: 20; right: 12px; top: 44px;
-    width: min(340px, calc(100% - 24px)); max-height: min(60vh, 420px); overflow-y: auto;
+    width: min(340px, calc(100% - 24px)); max-height: 420px; overflow-y: auto;
     background: var(--surface); border: 2px solid var(--accent); box-shadow: 4px 4px 0 var(--shadow);
     display: flex; flex-direction: column; padding: 4px;
     scrollbar-width: thin; scrollbar-color: var(--border-hi) transparent;
@@ -868,6 +868,9 @@
   function renderModelSelect(agent, entry, loading = false) {
     const sel = $('model-select');
     if (loading) {
+      // The last agent's model means nothing to this one; until the list
+      // arrives, a prompt goes out with the agent's own default.
+      selectedModel = '';
       sel.innerHTML = `<option value="">Loading…</option>`;
       sel.disabled = true;
       return;
@@ -1019,9 +1022,10 @@
   let lastError = null;
   let toastTimer = null;
 
-  // Per-game chat state: key -> { id, loaded, messages: [], queue: [], running: false, currentTurn: null }.
-  // `id` is the server's saved chat the messages belong to; `loaded` is set once
-  // the saved chat has been fetched, or a turn has started here.
+  // Per-game chat state: key -> { id, agent, model, loaded, messages: [], queue: [], running: false, currentTurn: null }.
+  // `id` is the server's saved chat the messages belong to, held with `agent`
+  // and `model`; `loaded` is set once the saved chat has been fetched, or a
+  // turn has started here.
   const emptyChat = () => ({ id: '', loaded: true, messages: [], queue: [], running: false, currentTurn: null });
   const chats = new Map();
   let historyOpen = false;
@@ -1238,7 +1242,8 @@
     updateStudioChrome();
     renderChat();
     loadGameFrame(slug);
-    if (!chatOf(slug).loaded) loadSavedChat(slug);
+    if (chatOf(slug).loaded) selectChatAgent(chatOf(slug));
+    else loadSavedChat(slug);
     if (openVibe) setTimeout(() => $('prompt-input').focus(), 40);
   }
 
@@ -1607,15 +1612,26 @@
       trace: (m.steps || []).map(st => ({ kind: 'step', label: st.label, detail: st.detail, state: st.state })),
     };
 
-  // Show a saved chat, and switch to the agent it was held with (and its
-  // model), since only that agent can continue it.
+  // Switch to the agent and model a chat was held with, since only that agent
+  // can continue it. Runs each time its game opens, as another game may have
+  // switched them since.
+  function selectChatAgent(chat) {
+    if (!chat.id || !AGENTS.some(a => a.id === chat.agent)) return;
+    if (chat.agent !== selectedAgent) applyRequestedTarget(chat.agent, chat.model);
+    else if (chat.model && chat.model !== selectedModel) applyRequestedTarget('', chat.model);
+  }
+
   function showSavedChat(slug, active) {
     const chat = chatOf(slug);
     chat.loaded = true;
     chat.id = active?.id || '';
+    chat.agent = active?.agent || '';
+    chat.model = active?.model || '';
     chat.messages = (active?.messages || []).map(savedMessage);
-    if (active && active.agent !== selectedAgent) applyRequestedTarget(active.agent, active.model);
-    if (slug === activeGame) { updateStudioChrome(); renderChat(); }
+    if (slug !== activeGame) return;
+    selectChatAgent(chat);
+    updateStudioChrome();
+    renderChat();
   }
 
   async function loadSavedChat(slug) {
@@ -1671,7 +1687,10 @@
         </button>`;
       }).join('')
       : '<div class="history-empty">No saved chats for this game yet.</div>';
-    menu.style.top = `${document.querySelector('.side-head').offsetHeight + 4}px`;
+    // Keep the menu inside the sidebar, which is short when it sits under the game.
+    const top = document.querySelector('.side-head').offsetHeight + 4;
+    menu.style.top = `${top}px`;
+    menu.style.maxHeight = `${Math.max(120, $('sidebar').clientHeight - top - 8)}px`;
     menu.classList.remove('hidden');
     $('btn-history').setAttribute('aria-expanded', 'true');
     historyOpen = true;
@@ -1764,6 +1783,8 @@
       // changed), so the earlier messages belong to the one before it.
       if (ev.chatId && chat.id && ev.chatId !== chat.id) chat.messages = [];
       chat.id = ev.chatId || chat.id;
+      chat.agent = ev.agent || '';
+      chat.model = ev.model || '';
       chat.loaded = true;
       chat.running = true;
       chat.startedAt = Date.now();
