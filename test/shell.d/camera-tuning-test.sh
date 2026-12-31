@@ -670,3 +670,14 @@ assertEqual(osd.iconFor('camera-disabled', -1), '󰗟', 'OSD camera-disabled ali
 JS
 
 echo "ok - omarchy-camera-tuning userland relay, overrides, IPA precedence, lifecycle, and camera privacy"
+
+# A missing device-tree node is not success: systemd would not retry.
+dt_home=$(mktemp -d)
+mkdir -p "$dt_home/omarchy"
+printf 'CAMERA_DT_NODE=%q\n' "$dt_home/missing-node" >"$dt_home/omarchy/camera-relay.env"
+status=0
+XDG_CONFIG_HOME="$dt_home" "$ROOT/bin/omarchy-camera-relay" >/dev/null 2>"$dt_home/err" || status=$?
+(( status == 1 )) || fail "a missing camera device-tree node is not success" "status=$status"
+grep -Fq "is absent" "$dt_home/err" || fail "a missing camera device-tree node is reported"
+rm -rf "$dt_home"
+echo "ok - a missing camera device-tree node fails so systemd retries"

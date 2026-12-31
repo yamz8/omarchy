@@ -5,6 +5,8 @@ Description=Omarchy webcam relay and image tuning
 # without needing a root udevadm trigger.
 Before=wireplumber.service
 ConditionPathExists=%E/omarchy/camera-relay.env
+# The device-tree node can appear after login. Keep retrying a failed start.
+StartLimitIntervalSec=0
 
 [Service]
 Type=simple

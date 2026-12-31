@@ -46,8 +46,10 @@ if [[ ${1:-} == "--wait-ready" ]]; then
 fi
 
 if [[ -n ${CAMERA_DT_NODE:-} && ! -e $CAMERA_DT_NODE ]]; then
+  # Absent now is not absent forever. Exit 0 made systemd treat the start as
+  # success, so the relay never came up when the node appeared.
   echo "omarchy-camera-relay: camera device-tree node $CAMERA_DT_NODE is absent" >&2
-  exit 0
+  exit 1
 fi
 
 # Wait up to 5 s for both the loopback node and logind's uaccess grants on the
