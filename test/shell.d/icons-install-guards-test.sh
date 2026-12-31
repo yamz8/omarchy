@@ -171,3 +171,23 @@ done
 [[ $(<"$sets/handmade/mpv.svg") == "drawn by hand" && -L $sets/linked ]] || fail "the user's own icon sets are left as they were"
 
 pass "installing never replaces an icon set the user wrote or linked in"
+
+# The list prints a folder as it is. Lowercasing before the lookup misses MyIcons.
+set_home="$test_tmp/set-home"
+set_bin="$test_tmp/set-bin"
+mkdir -p "$set_home/.config/omarchy/icons/MyIcons" "$set_home/.config/omarchy/icons/my-icons" "$set_bin"
+printf '#!/bin/bash\nexit 0\n' >"$set_bin/omarchy-theme-set-icons"
+printf '#!/bin/bash\nexit 0\n' >"$set_bin/omarchy-notification-send"
+printf '#!/bin/bash\nexit 0\n' >"$set_bin/omarchy-i18n"
+chmod +x "$set_bin"/*
+set_icons() {
+  HOME="$set_home" OMARCHY_PATH="$ROOT" PATH="$set_bin:$PATH" \
+    bash "$ROOT/bin/omarchy-icons-set" "$1" >"$test_tmp/set-out" 2>&1
+}
+set_icons MyIcons || fail "omarchy-icons-set applies a folder named as the list prints it" "$(cat "$test_tmp/set-out")"
+[[ $(<"$set_home/.local/state/omarchy/current/icons.name") == "MyIcons" ]] ||
+  fail "omarchy-icons-set keeps the folder name" "$(cat "$set_home/.local/state/omarchy/current/icons.name")"
+set_icons "My Icons" || fail "omarchy-icons-set still applies the dashed name the list shows" "$(cat "$test_tmp/set-out")"
+[[ $(<"$set_home/.local/state/omarchy/current/icons.name") == "my-icons" ]] ||
+  fail "omarchy-icons-set turns the listed words back into the folder" "$(cat "$set_home/.local/state/omarchy/current/icons.name")"
+pass "an icon set is found by its folder name and by the name the list shows"
