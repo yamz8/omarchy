@@ -15,7 +15,12 @@ cat >"$tmp/bin/fc-list" <<'SH'
 #!/bin/bash
 printf '%s\n' 'B&H <Mono> "Pro" / 1'\''s'
 SH
-for cmd in pkill omarchy-restart-shell pgrep omarchy-hook omarchy-notification-send; do
+cat >"$tmp/bin/pkill" <<'SH'
+#!/bin/bash
+printf '%s\n' "$@" >>"$OMARCHY_TEST_PKILL"
+exit 0
+SH
+for cmd in omarchy-restart-shell pgrep omarchy-hook omarchy-notification-send; do
   printf '#!/bin/bash\nexit 0\n' >"$tmp/bin/$cmd"
 done
 chmod +x "$tmp/bin/"*
@@ -33,7 +38,11 @@ theme_font="$tmp/home/.local/state/omarchy/current/theme/unpacked/fontconfig.con
 mkdir -p "$(dirname "$theme_font")"
 printf '<test name="prgname"><string>%s</string></test><edit name="family"><string>Hyprland</string></edit>\n' foot Hyprland >"$theme_font"
 font_name='B&H <Mono> "Pro" / 1'\''s'
-HOME="$tmp/home" PATH="$tmp/bin:$ROOT/bin:$PATH" "$ROOT/bin/omarchy-font-set" "$font_name"
+pkill_log="$tmp/pkill"
+HOME="$tmp/home" PATH="$tmp/bin:$ROOT/bin:$PATH" OMARCHY_TEST_PKILL="$pkill_log" \
+  "$ROOT/bin/omarchy-font-set" "$font_name"
+grep -qxF -- "-u" "$pkill_log" && grep -qxF -- "$UID" "$pkill_log" ||
+  fail "omarchy-font-set reloads only this user's terminals" "$(cat "$pkill_log")"
 
 [[ -L "$tmp/home/.config/alacritty/alacritty.toml" && -L "$tmp/home/.config/ghostty/config" && -L "$tmp/home/.config/foot/foot.ini" ]] ||
   fail "omarchy-font-set preserves symlinked terminal configs"
