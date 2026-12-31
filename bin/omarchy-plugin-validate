@@ -48,6 +48,14 @@ done
 
 ID=$(jq -r '.id // ""' "$MANIFEST")
 [[ -n $ID ]] || fail "manifest 'id' is empty"
+# The shell refuses these: they are Object.prototype names, so a plugin of
+# that id is stored on the prototype and never loads. Checked before the
+# pattern, which already excludes a leading underscore.
+case $ID in
+  __proto__ | constructor | prototype)
+    fail "plugin id '$ID' is reserved"
+    ;;
+esac
 [[ $ID =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || fail "invalid plugin id '$ID'"
 [[ $ID != *".."* ]] || fail "invalid plugin id '$ID'"
 [[ $ID != omarchy.* ]] || fail "plugin id '$ID' uses the reserved omarchy.* namespace"

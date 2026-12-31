@@ -116,6 +116,27 @@ grep -qF "entry point file not found" <<<"$output" \
   || fail "validate reports a missing file as a missing file" "$output"
 pass "validate refuses an entry point file that is not there"
 
+# The shell refuses Object.prototype names even though they match the id pattern.
+for reserved in __proto__ constructor prototype; do
+  dir="$TMPDIR/reserved-$reserved"
+  mkdir -p "$dir"
+  cat >"$dir/manifest.json" <<JSON
+{
+  "schemaVersion": 1,
+  "id": "$reserved",
+  "name": "Reserved",
+  "version": "1.0.0",
+  "kinds": ["service"],
+  "entryPoints": { "service": "Entry.qml" }
+}
+JSON
+  touch "$dir/Entry.qml"
+  output=$(validate "$dir") && fail "validate refuses the reserved plugin id $reserved" "$output"
+  grep -qF "plugin id '$reserved' is reserved" <<<"$output" ||
+    fail "validate says $reserved is reserved" "$output"
+done
+pass "validate refuses plugin ids the shell will not load"
+
 # Validate the effective plugin on disk before fast-forwarding.
 fixture=$(mktemp -d "$TMPDIR/update.XXXXXX")
 upstream="$fixture/upstream"
