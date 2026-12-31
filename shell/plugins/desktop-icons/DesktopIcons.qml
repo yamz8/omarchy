@@ -38,17 +38,12 @@ Item {
     .map(function(icon) { return Util.isPlainObject(icon) ? icon : { id: icon } })
     .filter(function(icon) { return root.known[icon.id] !== undefined })
     .map(function(icon) { return { id: icon.id, label: String(icon.label || root.known[icon.id].label) } })
-  readonly property bool hasHomeIcon: icons.some(function(icon) { return icon.id === "home" })
   // Classic right-aligned desktops anchor Trash in the bottom-right corner.
   readonly property bool wantsPinnedTrash: !root.list && root.onRight && icons.some(function(icon) { return icon.id === "trash" })
   readonly property var trashIcon: wantsPinnedTrash ? icons.find(function(icon) { return icon.id === "trash" }) : null
   readonly property var nonTrashIcons: wantsPinnedTrash ? icons.filter(function(icon) { return icon.id !== "trash" }) : icons
 
   function open(id) {
-    if (id === "disk" && !root.hasHomeIcon) {
-      Util.execDetached(known.home.run)
-      return
-    }
     var target = known[id]
     if (target.run) Util.execDetached(target.run)
     else if (!target.panel || !shell.toggle(target.panel, "{}")) shell.toggle("omarchy.menu", JSON.stringify({ menu: target.menu }))
