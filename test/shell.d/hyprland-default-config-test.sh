@@ -369,3 +369,41 @@ focus(other)
 assert(cursor_timeout == 5, "a user's own cursor timeout should survive leaving a game")
 LUA
 pass "touchpad stays live while typing and an idle cursor hides only while a game has focus"
+
+# omarchy-done mark creates the first-run marker with touch, so it is empty.
+# read(0) is nil on that file; a directory at the same path is not a marker.
+marker_home=$(mktemp -d)
+mkdir -p "$marker_home/.local/state/omarchy/done"
+touch "$marker_home/.local/state/omarchy/done/first-run-user"
+HOME="$marker_home" OMARCHY_PATH="$ROOT" lua - <<'LUA' || fail "an empty first-run marker is a finished first run"
+local ran = {}
+hl = {
+  on = function(event, fn)
+    if event == "hyprland.start" then start = fn end
+  end,
+  exec_cmd = function(cmd) ran[#ran + 1] = cmd end,
+}
+o = {
+  launch = function(cmd) return cmd end,
+  cloud = function() return true end,
+}
+dofile(os.getenv("OMARCHY_PATH") .. "/default/hypr/autostart.lua")
+local function provisioned()
+  for _, cmd in ipairs(ran) do
+    if cmd == "omarchy-provision-first-run" then return true end
+  end
+  return false
+end
+start()
+assert(not provisioned(), "an empty first-run marker should not run first-run again")
+os.remove(os.getenv("HOME") .. "/.local/state/omarchy/done/first-run-user")
+ran = {}
+start()
+assert(provisioned(), "a missing marker should run first-run")
+os.execute('mkdir -p -- "$HOME/.local/state/omarchy/done/first-run-user"')
+ran = {}
+start()
+assert(provisioned(), "a directory is not a finished first run")
+LUA
+rm -rf "$marker_home"
+pass "an empty first-run marker does not run first-run again"

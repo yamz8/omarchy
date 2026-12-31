@@ -3,9 +3,14 @@ local function regular_file_exists(path)
   if not file then
     return false
   end
-  local ok = file:read(0) ~= nil
+  -- read(0) is nil at EOF, and omarchy-done mark creates the first-run
+  -- marker with touch. An empty file is still there. A directory errors.
+  local content, err = file:read(0)
   file:close()
-  return ok
+  if content ~= nil then
+    return true
+  end
+  return err == nil
 end
 
 hl.on("hyprland.start", function()
