@@ -134,6 +134,19 @@ fi
   fail "webapp remove does not delete files outside the applications directory"
 pass "webapp remove rejects path traversal names"
 
+# A normal launcher is not in the web-app index. Removal must not delete it
+# just because the displayed name matches the filename.
+cat >"$apps_dir/chromium.desktop" <<'DESKTOP'
+[Desktop Entry]
+Name=Chromium
+Exec=chromium %U
+Type=Application
+DESKTOP
+run_remove chromium >/dev/null
+[[ -f $apps_dir/chromium.desktop ]] ||
+  fail "webapp remove leaves a normal launcher of the same name"
+pass "webapp remove does not delete a launcher that is not a web app"
+
 # TUI install/remove enforce the same name validation and desktop escaping.
 if HOME="$tmp_dir/home" PATH="$tmp_dir/bin:$PATH" \
   "$ROOT/bin/omarchy-tui-install" "../escape" "btop" tile icon >/dev/null 2>&1; then

@@ -53,13 +53,19 @@ if [[ -z $APP_NAME ]]; then
 fi
 
 desktop_file=$(path_for_web_app "$APP_NAME")
-if [[ -z $desktop_file && ( $APP_NAME == */* || $APP_NAME == "." || $APP_NAME == ".." ) ]]; then
-  echo "Invalid web app name: $APP_NAME" >&2
-  exit 1
+if [[ -z $desktop_file ]]; then
+  # Not one of our launchers. A rebuilt path would delete a normal app of the
+  # same name (chromium.desktop). An optional web app that was never installed
+  # stays quiet for the callers that remove it anyway.
+  if [[ $APP_NAME == */* || $APP_NAME == "." || $APP_NAME == ".." ]]; then
+    echo "Invalid web app name: $APP_NAME" >&2
+    exit 1
+  fi
+  exit 0
 fi
 
 icon_name=$(printf '%s\n' "$APP_NAME" | tr '[:upper:]' '[:lower:]' | sed 's/[^[:alnum:]]\+/-/g; s/^-//; s/-$//')
-rm -f "${desktop_file:-$DESKTOP_DIR/$APP_NAME.desktop}"
+rm -f "$desktop_file"
 [[ -n $icon_name ]] && rm -f "$ICON_DIR/$icon_name.png"
 if [[ $APP_NAME != */* && $APP_NAME != "." && $APP_NAME != ".." ]]; then
   rm -f "$ICON_DIR/$APP_NAME.png" "$OLD_ICON_DIR/$APP_NAME.png"
