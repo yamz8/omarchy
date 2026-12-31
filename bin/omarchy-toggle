@@ -10,6 +10,12 @@ fi
 
 FLAG_NAME="$1"
 ACTION="${2:-toggle}"
+# The name is joined into the toggles directory. A slash would remove a file
+# outside it, the way omarchy-done already refuses.
+if [[ $FLAG_NAME == */* || $FLAG_NAME == "." || $FLAG_NAME == ".." ]]; then
+  echo "Usage: omarchy-toggle <flag-name> [toggle|on|off]" >&2
+  exit 1
+fi
 FLAG="$HOME/.local/state/omarchy/toggles/$FLAG_NAME"
 
 enable() {

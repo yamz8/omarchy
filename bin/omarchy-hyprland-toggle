@@ -14,6 +14,12 @@ fi
 
 FLAG_NAME="$1"
 ACTION="${2:-toggle}"
+# on refuses a flag that is not shipped. off must refuse the same names, or a
+# slash in the name removes a file outside toggles/hypr.
+if [[ $FLAG_NAME == */* || $FLAG_NAME == "." || $FLAG_NAME == ".." ]]; then
+  usage
+  exit 1
+fi
 FLAG_FILE="$HOME/.local/state/omarchy/toggles/hypr/$FLAG_NAME.lua"
 FLAG_SOURCE="$OMARCHY_PATH/default/hypr/toggles/$FLAG_NAME.lua"
 

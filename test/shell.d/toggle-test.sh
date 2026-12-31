@@ -231,3 +231,17 @@ if HOME="$guard_home" GUARD_SIDE_EFFECTS="$side_effects" PATH="$guard_bin:$ROOT/
 fi
 [[ ! -s $side_effects ]] || fail "a failed theme sync toggle sent a notification"
 pass "theme sync only announces a successful toggle"
+
+# A flag name is joined into a path and removed. A slash must not escape.
+mkdir -p "$test_home/.local/state/omarchy"
+printf 'keep\n' >"$test_home/.local/state/omarchy/canary"
+printf 'keep\n' >"$test_home/.local/state/omarchy/canary.lua"
+if HOME="$test_home" omarchy-toggle "../canary" off >/dev/null 2>&1; then
+  fail "omarchy-toggle refuses a flag name that leaves the toggles directory"
+fi
+if HOME="$test_home" omarchy-hyprland-toggle "../../canary" off >/dev/null 2>&1; then
+  fail "omarchy-hyprland-toggle refuses a flag name that leaves the toggles directory"
+fi
+[[ $(<"$test_home/.local/state/omarchy/canary") == "keep" && $(<"$test_home/.local/state/omarchy/canary.lua") == "keep" ]] ||
+  fail "a flag name with a slash does not delete outside the toggles directory"
+pass "a flag name cannot leave the toggles directory"
