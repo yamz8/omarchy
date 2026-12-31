@@ -77,7 +77,7 @@ reject() {
   exit 97
 }
 
-if [[ ${TEST_TMP:-} != /* || ${TEST_AUTHDIR:-} != "$TEST_TMP/etc-fido2" || ${TEST_AUTHFILE:-} != "$TEST_AUTHDIR/fido2" || ${TEST_STAGES:-} != "$TEST_TMP/stages.log" || ${TEST_LOG:-} != "$TEST_TMP/calls.log" || ! ${TEST_FAIL_CHMOD:-} =~ ^[01]$ || ! ${TEST_FAIL_MV:-} =~ ^[01]$ ]]; then
+if [[ ${TEST_TMP:-} != /* || ${TEST_AUTHDIR:-} != "$TEST_TMP/etc-fido2" || ${TEST_AUTHFILE:-} != "$TEST_AUTHDIR/fido2" || ${TEST_STAGES:-} != "$TEST_TMP/stages.log" || ${TEST_LOG:-} != "$TEST_TMP/calls.log" || ! ${TEST_FAIL_CHMOD:-} =~ ^[01]$ || ! ${TEST_FAIL_MV:-} =~ ^[01]$ || ! ${TEST_FAIL_VERIFY:-0} =~ ^[01]$ ]]; then
   reject "$@"
 fi
 
@@ -202,6 +202,9 @@ case "${1:-}" in
     if (( $# != 3 )) || [[ $2 != "echo" || $3 != "FIDO2 authentication test successful" ]]; then
       reject "$@"
     fi
+    if [[ $TEST_FAIL_VERIFY == "1" ]]; then
+      exit 1
+    fi
     ;;
   *)
     reject "$@"
@@ -293,6 +296,7 @@ invoke_setup() {
 
   TEST_AUTHDIR="$authdir" TEST_AUTHFILE="$authfile" TEST_BARE_MKTEMP="$bare_mktemp" \
     TEST_CREDENTIAL="$credential" TEST_FAIL_CHMOD="$fail_chmod" TEST_FAIL_MV="$fail_mv" \
+    TEST_FAIL_VERIFY="${TEST_FAIL_VERIFY:-0}" \
     TEST_LOG="$calls" TEST_MKTEMP_MODE="$mktemp_mode" TEST_PAMU_MODE="$pamu_mode" \
     TEST_PAMU_ARGS="$pamu_args" TEST_PAMU_TARGETS="$pamu_targets" TEST_STAGES="$stages" \
     TEST_TMP="$test_tmp" TEST_TOKEN_INFO="$token_info" \
@@ -586,3 +590,14 @@ run_setup
 [[ $(cat "$pamu_args") == "pamu2fcfg" && -f $authfile ]] ||
   fail "FIDO2 setup registers a key listed under a PC/SC path" "$(cat "$output")"
 pass "FIDO2 setup probes a key listed under a PC/SC path"
+
+reset_run
+status=0
+TEST_FAIL_VERIFY=1 invoke_setup || status=$?
+(( status == 1 )) ||
+  fail "FIDO2 setup fails when the verification touch is refused" "status: $status"
+grep -Fq "Verification failed" "$output" ||
+  fail "FIDO2 setup says verification failed" "$(cat "$output")"
+[[ -f $authfile ]] ||
+  fail "a refused verification leaves the key that was already enrolled"
+pass "FIDO2 setup reports a refused verification as a failure"
