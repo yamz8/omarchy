@@ -177,6 +177,18 @@ else
   skip "no en_US.UTF-8 locale; skipping the locale-pinning check"
 fi
 
+# Turkish folds I to a letter that is not ASCII i. An unpinned tr then rejects
+# a name the allowlist would have accepted, or looks it up as another folder.
+if locale -a 2>/dev/null | grep -qix 'tr_TR.utf-\?8'; then
+  install_theme "https://github.com/example/omarchy-Island-theme.git" ||
+    fail "omarchy-theme-install accepts a name with I under a Turkish locale" "$(cat "$git_calls")"
+  grep -Fq "/themes/island" "$git_calls" ||
+    fail "omarchy-theme-install folds I to i under a Turkish locale" "$(cat "$git_calls")"
+  pass "a Turkish locale still folds I to i"
+else
+  skip "no tr_TR.UTF-8 locale; skipping the Turkish fold check"
+fi
+
 # basename reads a leading dash as an option once the scp-style prefix is gone.
 install_theme "host:-s/foo.git" || fail "omarchy-theme-install accepts a normal scp-style URL"
 grep -Fq -- "-- host:-s/foo.git" "$git_calls" || fail "omarchy-theme-install passes the URL after --" "$(cat "$git_calls")"

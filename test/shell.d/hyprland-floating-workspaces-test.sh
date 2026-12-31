@@ -106,6 +106,14 @@ run omarchy-hyprland-workspace-layout-default scrolling
 grep -qxF 'o.workspace_mode({ default = "scrolling" })' "$modes_dir/default.lua" ||
   fail "the default layout is saved" "$(cat "$modes_dir/default.lua" 2>&1)"
 [[ $(run omarchy-hyprland-workspace-layout-default) == "scrolling" ]] || fail "the saved default is reported"
+if locale -a 2>/dev/null | grep -qix 'tr_TR.utf-\?8'; then
+  run omarchy-hyprland-workspace-layout-default dwindle
+  [[ $(LC_ALL=tr_TR.UTF-8 run omarchy-hyprland-workspace-layout-default) == "dwindle" ]] ||
+    fail "a Turkish locale still reads a saved dwindle default"
+  pass "a Turkish locale still reads a saved dwindle default"
+else
+  skip "no tr_TR.UTF-8 locale; skipping the Turkish layout read"
+fi
 grep -qx 'reload' "$fake/hyprctl.log" || fail "a new default reloads Hyprland"
 grep -qF 'omarchy-shell -q omarchy.workspaces refresh' "$fake/commands.log" || fail "a new default refreshes the bar"
 grep -qF 'omarchy-shell -q omarchy.dock refresh' "$fake/commands.log" || fail "a new default refreshes the dock"

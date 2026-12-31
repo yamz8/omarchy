@@ -27,7 +27,7 @@ omarchy-git-url-check "$REPO_URL" || exit 1
 # screensaver's name is, and may not take the name of Terminal Effects or of the theme's own.
 REPO_PATH="$REPO_URL"
 [[ $REPO_PATH != *"://"* && $REPO_PATH == *:* && ${REPO_PATH%%:*} != */* ]] && REPO_PATH="${REPO_PATH#*:}"
-NAME=$(basename -- "$REPO_PATH" .git | tr '[:upper:]_.' '[:lower:]--' | sed -E 's/^omarchy-//; s/-screensaver$//')
+NAME=$(basename -- "$REPO_PATH" .git | LC_ALL=C tr '[:upper:]_.' '[:lower:]--' | sed -E 's/^omarchy-//; s/-screensaver$//')
 if ! (LC_ALL=C; [[ $NAME =~ ^[a-z0-9][a-z0-9-]*$ ]]) || [[ $NAME == "terminal-effects" || $NAME == "theme" ]]; then
   echo "Error: '$REPO_URL' does not give a usable screensaver name."
   exit 1

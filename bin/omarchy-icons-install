@@ -26,7 +26,7 @@ SETS_DIR="$HOME/.config/omarchy/icons"
 # path, as omarchy-theme-install does.
 REPO_PATH="$REPO_URL"
 [[ $REPO_PATH != *"://"* && $REPO_PATH == *:* && ${REPO_PATH%%:*} != */* ]] && REPO_PATH="${REPO_PATH#*:}"
-SET_NAME=$(basename -- "$REPO_PATH" .git | sed -E 's/^omarchy-//; s/-icons$//' | tr '[:upper:]' '[:lower:]')
+SET_NAME=$(basename -- "$REPO_PATH" .git | sed -E 's/^omarchy-//; s/-icons$//' | LC_ALL=C tr '[:upper:]' '[:lower:]')
 SET_PATH="$SETS_DIR/$SET_NAME"
 
 # The name comes from the URL and is joined into a path that is replaced, so
