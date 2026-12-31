@@ -312,3 +312,25 @@ for helper in omarchy-notification-send omarchy-notification-wait; do
   [[ -z $(<"$bus_env_file") ]] || fail "$helper leaves the address alone without a runtime socket" "$(<"$bus_env_file")"
   pass "$helper leaves the address alone without a runtime socket"
 done
+
+# A reminder is a wall-clock timer. OnActiveSec does not move during suspend.
+reminder_bin="$tmpdir/reminder-bin"
+mkdir -p "$reminder_bin"
+printf '#!/bin/bash\nprintf "%%s\\n" "$*"\n' >"$reminder_bin/omarchy-i18n"
+printf '#!/bin/bash\nexit 0\n' >"$reminder_bin/omarchy-notification-send"
+printf '#!/bin/bash\nexit 0\n' >"$reminder_bin/omarchy-shell"
+printf '#!/bin/bash\nprintf "%%s\\n" "$@" >"$OMARCHY_TEST_SYSTEMD_RUN"\n' >"$reminder_bin/systemd-run"
+chmod +x "$reminder_bin"/*
+reminder_log="$tmpdir/systemd-run"
+XDG_RUNTIME_DIR="$tmpdir/runtime" OMARCHY_TEST_SYSTEMD_RUN="$reminder_log" PATH="$reminder_bin:$PATH" \
+  bash "$ROOT/bin/omarchy-reminder" 30 "Check the oven"
+calendar=$(grep -F -- '--on-calendar=' "$reminder_log" || true)
+stamp=${calendar#--on-calendar=}
+got=$(date -d "$stamp" +%s)
+delta=$((got - $(date +%s)))
+(( delta >= 1790 && delta <= 1810 )) ||
+  fail "a reminder is scheduled on the wall clock" "delta=$delta calendar=$calendar"
+if grep -qxF -- "--on-active=30m" "$reminder_log"; then
+  fail "a reminder does not use a monotonic timer" "$(cat "$reminder_log")"
+fi
+pass "a reminder is scheduled on the wall clock"
