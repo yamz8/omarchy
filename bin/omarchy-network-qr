@@ -55,13 +55,17 @@ wep_key=${fields[4]:-}
 escape_wifi_qr() {
   local value=$1
   value=${value//\\/\\\\}
+  value=${value//\"/\\\"}
   value=${value//;/\\;}
   value=${value//,/\\,}
   value=${value//:/\\:}
   printf '%s' "$value"
 }
 
-if [[ -n $key_management && $key_management != "none" ]]; then
+# OWE is an open network: there is no password to put in the QR.
+if [[ $key_management == "owe" ]]; then
+  security=nopass
+elif [[ -n $key_management && $key_management != "none" ]]; then
   [[ -n $password ]] || { echo "Could not read the Wi-Fi password" >&2; exit 1; }
   security=WPA
 elif [[ -n $wep_key ]]; then

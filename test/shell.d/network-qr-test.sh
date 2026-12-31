@@ -108,6 +108,18 @@ run_success_case \
   --meta wlan0
 
 run_success_case \
+  "network QR helper encodes OWE as an open network" \
+  $'Cafe OWE\nowe\n\nno\n' \
+  'WIFI:T:nopass;S:Cafe OWE;P:;;' \
+  --meta wlan0
+
+run_success_case \
+  "network QR helper escapes a quote in the name" \
+  $'Cafe "Guest"\nwpa-psk\nsecret\nno\n' \
+  'WIFI:T:WPA;S:Cafe \"Guest\";P:secret;;' \
+  --meta wlan0
+
+run_success_case \
   "network QR helper marks hidden networks" \
   $'Hidden Network\nwpa-psk\nsecret\nyes\n' \
   'WIFI:T:WPA;S:Hidden Network;P:secret;H:true;;' \
