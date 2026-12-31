@@ -16,7 +16,13 @@ shift
 
 if [[ $MODE == "clipboard" ]]; then
   TEMP_FILE=$(mktemp --suffix=.txt)
-  wl-paste >"$TEMP_FILE"
+  if ! wl-paste >"$TEMP_FILE"; then
+    rm -f "$TEMP_FILE"
+    message=$(omarchy-i18n share.couldNot)
+    echo "$message" >&2
+    omarchy-notification-send -g "" -u critical "$message" "$message"
+    exit 1
+  fi
   FILE_ARRAY=("$TEMP_FILE")
 elif (($# > 0)); then
   FILE_ARRAY=()

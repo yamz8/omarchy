@@ -37,6 +37,15 @@ grep -Fqx -- "--user --quiet --collect localsend --headless send $tmp/work/share
   fail "a symlink keeps its shared name" "$(cat "$tmp/log")"
 pass "a symlink keeps its shared name"
 
+printf '#!/bin/bash\nexit 1\n' >"$tmp/bin/wl-paste"
+chmod +x "$tmp/bin/wl-paste"
+: >"$tmp/log"
+if PATH="$tmp/bin:$ROOT/bin:$PATH" HOME="$tmp/home" LOG="$tmp/log" "$ROOT/bin/omarchy-menu-share" clipboard >"$tmp/out" 2>"$tmp/err"; then
+  fail "a failed clipboard read is not shared"
+fi
+! grep -Fq localsend "$tmp/log" || fail "a failed clipboard read does not launch LocalSend" "$(cat "$tmp/log")"
+pass "a failed clipboard read is not shared"
+
 echo 'exit 9' >>"$tmp/bin/systemd-run"
 ! share note.txt || fail "a failed LocalSend launch must fail the share"
 grep -q LocalSend "$tmp/log" || fail "a failed launch notifies the user"
