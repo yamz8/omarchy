@@ -119,3 +119,18 @@ chmod +x "$mock_bin/xdg-settings" "$mock_bin/xdg-mime"
   fail "default browser skips an xdg-settings answer that is not installed" "$(omarchy-cmd-default-browser)"
 
 pass "default browser checks that fallback answers are installed"
+
+# env(1) is a wrapper, not the browser. A quoted path is one program, so a
+# space in it must not make an installed browser look missing, and a missing
+# browser behind env must not look installed because env itself is.
+mkdir -p "$mock_bin/My Browser"
+printf '#!/bin/bash\nexit 0\n' >"$mock_bin/My Browser/firefox"
+chmod +x "$mock_bin/My Browser/firefox"
+printf '[Desktop Entry]\nExec=env MOZ_APP_LAUNCHER=firefox missing-browser %%U\n' >"$XDG_DATA_HOME/applications/wrapped-missing.desktop"
+printf '[Desktop Entry]\nExec="%s" %%u\n' "$mock_bin/My Browser/firefox" >"$XDG_DATA_HOME/applications/quoted.desktop"
+printf '[Default Applications]\nx-scheme-handler/http=wrapped-missing.desktop;quoted.desktop;\n' >"$XDG_CONFIG_HOME/mimeapps.list"
+
+[[ $(omarchy-cmd-default-browser) == "quoted.desktop" ]] ||
+  fail "default browser uses the program after env, and a quoted path" "$(omarchy-cmd-default-browser)"
+
+pass "default browser reads the program an Exec line actually runs"

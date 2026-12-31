@@ -425,3 +425,58 @@ stop_prewarm "$browser"
 ! kill -0 "$browser" 2>/dev/null || fail "a browser the service started straight into is asked to quit"
 stop_fixtures
 pass "stopping the hidden browser's service asks the browser itself to quit"
+
+# Exec=env VAR=val firefox %u is the browser, not env. A quoted path is one
+# argument. The transient service starts clean, so the assignment is a --setenv.
+mkdir -p "$test_tmp/opt/My Browser"
+printf '#!/bin/bash\nexit 0\n' >"$test_tmp/opt/My Browser/firefox"
+chmod +x "$test_tmp/opt/My Browser/firefox"
+cat >"$test_home/.local/share/applications/chromium.desktop" <<'EOF'
+[Desktop Entry]
+Exec=env MOZ_APP_LAUNCHER=chromium chromium %U
+EOF
+printf '[Default Applications]\nx-scheme-handler/http=chromium.desktop;\n' >"$test_home/.config/mimeapps.list"
+rm -f "$mock_bin/omarchy-cmd-browser-handoff" "$launch_log"
+HOME="$test_home" PATH="$mock_bin:$ROOT/bin:$PATH" OMARCHY_PATH="$ROOT" \
+  OMARCHY_TEST_BROWSER_LAUNCH="$launch_log" OMARCHY_TEST_BROWSER_FOCUS="$focus_log" \
+  bash "$ROOT/bin/omarchy-launch-browser" "https://example.test/env"
+grep -F -- '--setenv=MOZ_APP_LAUNCHER=chromium' "$launch_log" >/dev/null ||
+  fail "browser launcher keeps the Exec=env assignment" "$(cat "$launch_log")"
+grep -F -- '-- chromium https://example.test/env' "$launch_log" >/dev/null ||
+  fail "browser launcher starts the program after env, not env" "$(cat "$launch_log")"
+! grep -F -- '-- env ' "$launch_log" >/dev/null ||
+  fail "browser launcher does not start env" "$(cat "$launch_log")"
+pass "browser launcher starts the program named after env"
+
+cat >"$test_home/.local/share/applications/quoted.desktop" <<EOF
+[Desktop Entry]
+Exec="$test_tmp/opt/My Browser/firefox" %u
+EOF
+printf '[Default Applications]\nx-scheme-handler/http=quoted.desktop;\n' >"$test_home/.config/mimeapps.list"
+rm -f "$launch_log"
+HOME="$test_home" PATH="$mock_bin:$ROOT/bin:$PATH" OMARCHY_PATH="$ROOT" \
+  OMARCHY_TEST_BROWSER_LAUNCH="$launch_log" OMARCHY_TEST_BROWSER_FOCUS="$focus_log" \
+  bash "$ROOT/bin/omarchy-launch-browser" "https://example.test/quoted"
+grep -F -- "-- $test_tmp/opt/My Browser/firefox https://example.test/quoted" "$launch_log" >/dev/null ||
+  fail "browser launcher drops the quotes around a path" "$(cat "$launch_log")"
+pass "browser launcher starts a quoted Exec path"
+
+cat >"$test_home/.local/share/applications/chromium.desktop" <<'EOF'
+[Desktop Entry]
+Exec=env FOO=1 chromium %U
+EOF
+cat >"$mock_bin/omarchy-launch-app" <<'SH'
+#!/bin/bash
+printf 'FOO=%s\n%s\n' "${FOO:-}" "$*" >"$OMARCHY_TEST_BROWSER_LAUNCH"
+SH
+chmod +x "$mock_bin/omarchy-launch-app"
+printf '[Default Applications]\nx-scheme-handler/http=chromium.desktop;\n' >"$test_home/.config/mimeapps.list"
+rm -f "$launch_log"
+HOME="$test_home" PATH="$mock_bin:$ROOT/bin:$PATH" OMARCHY_PATH="$ROOT" \
+  OMARCHY_TEST_BROWSER_LAUNCH="$launch_log" \
+  bash "$ROOT/bin/omarchy-launch-webapp" "https://example.test/app"
+grep -F -- '-- chromium --app=https://example.test/app' "$launch_log" >/dev/null ||
+  fail "web app launcher starts the program after env, not env" "$(cat "$launch_log")"
+grep -qx 'FOO=1' <(head -n1 "$launch_log") ||
+  fail "web app launcher keeps the Exec=env assignment" "$(cat "$launch_log")"
+pass "web app launcher starts the program named after env"
