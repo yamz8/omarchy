@@ -311,3 +311,23 @@ wait_logged '^omarchy-theme-set-gnome$' "other apps retint when the switch token
 wait_for_detached_work
 rmdir "$state/theme.generation"
 pass "a switch whose token cannot be written still retints the other apps"
+
+# First login must follow the theme. Hardcoding prefer-dark left a light theme
+# with dark libadwaita apps, and a missing bus has to retry rather than stick.
+first_bin="$test_tmp/first-bin"
+mkdir -p "$first_bin"
+printf '#!/bin/bash\nprintf "set-gnome\\n" >"$OMARCHY_TEST_GNOME"\n' >"$first_bin/omarchy-theme-set-gnome"
+printf '#!/bin/bash\nprintf "gsettings %%s\\n" "$*" >"$OMARCHY_TEST_GSETTINGS"\nexit 1\n' >"$first_bin/gsettings"
+chmod +x "$first_bin/omarchy-theme-set-gnome" "$first_bin/gsettings"
+gnome_log="$test_tmp/gnome"
+gsettings_log="$test_tmp/gsettings"
+rm -f "$gnome_log" "$gsettings_log"
+DBUS_SESSION_BUS_ADDRESS=unix:path=/tmp/bus PATH="$first_bin:$PATH" \
+  OMARCHY_TEST_GNOME="$gnome_log" OMARCHY_TEST_GSETTINGS="$gsettings_log" \
+  bash "$ROOT/install/user/first-run/gnome-theme.sh"
+[[ $(<"$gnome_log") == "set-gnome" && ! -e $gsettings_log ]] ||
+  fail "first login applies the theme's GNOME mode instead of forcing dark" "$(cat "$gnome_log" 2>/dev/null)"
+if DBUS_SESSION_BUS_ADDRESS= PATH="$first_bin:$PATH" bash "$ROOT/install/user/first-run/gnome-theme.sh" >/dev/null 2>&1; then
+  fail "first login retries when there is no session bus yet"
+fi
+pass "first login follows the theme's light or dark mode"
