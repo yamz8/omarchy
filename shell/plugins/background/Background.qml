@@ -336,6 +336,16 @@ Item {
       Util.execArgv(["omarchy-shell", "shell", "summon", "omarchy.image-picker", payload])
   }
 
+  // Share the time across all screens and both frames of a reveal.
+  readonly property var wallpaper: shell?.shellConfig?.desktop?.wallpaper ?? null
+  readonly property date now: wallpaperClock.item?.date ?? new Date()
+
+  LazyLoader {
+    id: wallpaperClock
+    active: !!root.wallpaper
+    component: WallClock {}
+  }
+
   // A small picture of how light the wallpaper is, for a theme's widgets that
   // come in several colors. Kept here so the lock screen has it at once.
   property var shades: null
@@ -630,6 +640,14 @@ Item {
         onStatusChanged: panel.maybeStartReveal()
       }
 
+      // Each face follows its side of the wipe. Match the real filenames,
+      // since the frames can be temporary copies taken during a theme change.
+      WallpaperWidgets {
+        path: base.ready || oldFrame.visible ? root.displayedBackground : ""
+        config: root.wallpaper
+        now: root.now
+      }
+
       Item {
         id: incomingLayer
         anchors.fill: parent
@@ -661,6 +679,13 @@ Item {
           smooth: true
           mipmap: true
           onStatusChanged: panel.maybeStartReveal()
+        }
+
+        WallpaperWidgets {
+          // The layout can arrive before the new theme's font folder does.
+          path: root.incomingBackground && root.pendingThemeVersion < 0 ? root.currentBackground : ""
+          config: root.wallpaper
+          now: root.now
         }
       }
 

@@ -48,6 +48,7 @@ Item {
   property bool themeOpenPending: false
   property string backgroundRows: ""
   property bool backgroundMode: false
+  readonly property var backgroundService: backgroundMode && opened ? shell?.serviceFor("omarchy.background") : null
   property bool backgroundOpenPending: false
   property int backgroundRowsGeneration: 0
   property string currentBackgroundPath: ""
@@ -1061,6 +1062,12 @@ Item {
                   smooth: true
                   opacity: status === Image.Ready ? 1 : 0
                   onStatusChanged: if (item.selected && (status === Image.Ready || status === Image.Error)) root.neighborImagesEnabled = true
+                }
+
+                WallpaperWidgets {
+                  path: image.status === Image.Ready ? item.filePath : ""
+                  config: root.backgroundService?.wallpaper ?? null
+                  now: root.backgroundService?.now ?? new Date()
                 }
 
                 Repeater {

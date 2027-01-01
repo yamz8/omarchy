@@ -12,10 +12,10 @@ ShellRoot {
 
   Item { id: host; width: 1000; height: 700 }
 
-  function findItem(item, name) {
-    if (item.objectName === name) return item
+  function findItem(item, name, key = "objectName") {
+    if (item[key] === name) return item
     for (var i = 0; i < item.children.length; i++) {
-      var found = findItem(item.children[i], name)
+      var found = findItem(item.children[i], name, key)
       if (found) return found
     }
     return null
@@ -71,10 +71,26 @@ ShellRoot {
         } else if (root.step === 5) {
           if (installPicture.running) return
           Commons.Color.loadShell("")
-        } else {
+        } else if (root.step === 6) {
           if (root.splash.loading) return
           check(root.splash.hasPicture, "the new theme's picture replaces the logo while splash stays open")
-
+          // A mark on a square picture at (200, 180) must stay there as
+          // the lock crops the top and bottom, then the sides instead.
+          root.view.backgroundPath = Quickshell.env("OMARCHY_PATH") + "/icon.png"
+          root.view.config = {layout: "theme", wallpaper: {
+            size: [300, 300], widgets: {"icon.png": [{id: "clock", offset: [50, 30], format: "HH:mm:ss"}]}
+          }}
+        } else if (root.step === 7 || root.step === 8) {
+          if (!root.wallpaper.ready) return
+          var time = root.view.now.toLocaleTimeString(Qt.locale(Commons.I18n.formatLocale), "HH:mm:ss")
+          var label = findItem(root.view, time, "text")
+          check(label && label.visible, "the clock on the picture shows the current time")
+          var center = label.mapToItem(root.view, label.width / 2, label.height / 2)
+          var expected = root.step === 7 ? Qt.point(666.67, 450) : Qt.point(316.67, 420)
+          check(Math.abs(center.x - expected.x) < 3 && Math.abs(center.y - expected.y) < 3, "the clock follows the crop")
+          root.view.width = 400
+          root.view.now = new Date(root.view.now.getTime() + 60000)
+        } else {
           console.log("LOCK_POSTER_TEST_PASS")
           Qt.quit()
         }

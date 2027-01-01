@@ -147,6 +147,7 @@ opacity = 0.98
 | `[bar]` | `position` (`top`, `bottom`, `left` or `right`), `background` (`opaque`, `glassy` or `none`), and the [widgets](#bar-dock-and-desktop) in `left`, `center_begin`, `center`, `center_end`, `right` and `tray`, or `widgets` to style the user's own |
 | `[dock]` | `position` (`top`, `bottom`, `left`, `right` or [`bar`](#bar-dock-and-desktop)), `background` (`auto`, `glassy` or `none`) and `visibility` (`always`, `first-app`, `hidden` or `off`) |
 | `[desktop]` | [Icons on the desktop](#bar-dock-and-desktop): `side` (`left`, `right` or `off`), `icons`, `list` for a text listing, and [`widgets`](#desktop-widgets) |
+| `[wallpaper]` | The drawing's `size` and [widgets inside each wallpaper](#widgets-inside-a-wallpaper) |
 | `[notifications]`, `[osd]` | `position`: a corner such as `top-left` for notifications, and `top`, `bottom`, `center` or a corner for the volume and brightness display |
 | `[lock]` | The [lock screen](#lock-screen)'s `layout` (`field`, `clock`, `corner` or `splash`), `blur` for its wallpaper, and the field's `position` and [`widgets`](#desktop-widgets) |
 | `[keyboard]`, `[browser]` | `color`, for the keyboard's lights and the browser's toolbar |
@@ -198,6 +199,23 @@ widgets = [
 - `position` is a corner, a side or `center`, and `offset` moves it inward from there, across and then down or up.
 - `size` is the text's or the picture's height in pixels, `font` a file in the theme's `fonts/` folder, and `format` the clock's or the date's.
 - `color` can be a list, such as `["background", "accent"]`, for a theme whose wallpapers are both light and dark. The one that stands out most from the wallpaper behind it is used. Over a video it is the first.
+
+### Widgets inside a wallpaper
+
+To put the time on a station board or a bedside radio, leave the display blank in the picture. Write the drawing's width and height in `size`, then give each picture its own widgets by filename.
+
+```toml
+[wallpaper]
+size = [1920, 1080]
+
+[wallpaper.widgets]
+"1-station.webp" = [{ id = "clock", size = 120, format = "HH:mm", font = "Board.ttf", color = "foreground" }]
+"2-bedroom.webp" = [{ id = "clock", size = 80, offset = [0, 180], format = "HH:mm", color = "red" }]
+```
+
+Use the same aspect ratio for the drawing and the pictures. The shell scales and crops the widgets with the picture on each screen. Their sizes and offsets are in the drawing's pixels, with the origin at the center by default. An unlisted picture has no widgets of its own. The usual `[desktop]` widgets stay in their places on every picture.
+
+Each still can have a `clock`, `date` or `picture`, written as [desktop widgets](#desktop-widgets) with a single color. The theme can list up to 64 widgets in all. A [custom lock screen](#lock-screen) shares them. Use `blur = false` there to keep the picture sharp, and position the password field clear of the display.
 
 ### Pictures in the shell
 

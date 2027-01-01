@@ -686,6 +686,25 @@ grep -q "shell.lock.frame_size must be" "$test_tmp/stderr" || fail "a frame that
 rm "$whole/theme.toml"
 pass "pictures for the shell are checked and drawn first"
 
+decorations <<'TOML'
+[wallpaper]
+size = [1920, 1080]
+[wallpaper.widgets]
+"board.webp" = [{ id = "clock", offset = [0, -80], color = "accent", exec = "id" }]
+"radio.png" = ["date"]
+"../outside.png" = ["clock"]
+"player.jpg" = ["playing"]
+[lock]
+position = "bottom"
+TOML
+jq -e '.desktop.wallpaper as $w | .lock.wallpaper == $w and $w == {
+  size: [1920, 1080], widgets: {
+    "board.webp": [{id: "clock", offset: [0, -80], color: "#7aa2f7"}], "radio.png": [{id: "date"}]
+  }
+}' "$(staged unpacked/shell.json)" >/dev/null || fail "only safe widgets follow their picture onto the lock screen" "$(cat "$(staged unpacked/shell.json)")"
+rm "$whole/theme.toml"
+pass "desktop and custom lock screen share the widgets for each still"
+
 before=$(cat "$state/theme.name")
 for broken in '[colors' '[hyprland]\ngaps_in = 3' 'x = "\xff"'; do
   mkdir -p "$themes/broken"

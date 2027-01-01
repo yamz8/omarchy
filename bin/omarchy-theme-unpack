@@ -505,7 +505,7 @@ def shell(section, directory):
     return lines
 
 
-# --- [bar], [dock], [desktop] and [lock] ---
+# --- [bar], [dock], [desktop], [wallpaper] and [lock] ---
 
 # A list of ids, or tables of an id and its settings. Only Omarchy's own, and only
 # how they look: the bar would run a command or load a file named in an entry.
@@ -583,6 +583,27 @@ def layout_json(document, directory):
     }, "lock")
     if lock.keys() & {"position", "offset", "widgets"}:
         lock.setdefault("layout", "theme")
+
+    # A face belongs to one still, on the desktop and on a custom lock screen.
+    # It has a known backdrop and never shows what is playing.
+    def wallpaper_widgets(value):
+        check(isinstance(value, dict) and len(value) <= 64, "must be a table of background filenames")
+        check(sum(len(items) for items in value.values() if isinstance(items, list)) <= 64, "may list up to 64 widgets")
+        entries = listed("wallpaper.widgets", ("clock", "date", "picture"), {**widget, "color": ink})
+        names = {key: entries for key in value if re.fullmatch(r"[\w-][\w .-]{0,200}\.(?:webp|png|jpe?g|bmp)", key, re.I)}
+        return checked(value, names, "wallpaper.widgets")
+
+    wallpaper = checked(document.get("wallpaper", {}), {
+        "size": integers(2, 1, 16384), "widgets": wallpaper_widgets,
+    }, "wallpaper")
+    if wallpaper.get("widgets"):
+        if "size" in wallpaper:
+            desktop["wallpaper"] = wallpaper
+            if lock.get("layout") == "theme":
+                lock["wallpaper"] = wallpaper
+        else:
+            warn("wallpaper.widgets needs a size for the drawing")
+
     if any(section in bar for section in BAR_SECTIONS):
         bar["layout"] = {name: bar.pop(section, []) for section, name in BAR_SECTIONS.items()}
         if bar.pop("widgets", None):
@@ -823,7 +844,7 @@ def unpack(directory, untrusted, chosen=None):
         "screensaver": branding(directory, "screensaver", ()),
     }, "branding")
 
-    known = {"branding", "cursors", "icons", "colors", "hyprland", "terminal", "shell", "neovim", "vscode", "keyboard", "browser", "windows",
+    known = {"branding", "cursors", "icons", "colors", "hyprland", "terminal", "shell", "neovim", "vscode", "keyboard", "browser", "windows", "wallpaper",
              "bar", "dock", "desktop", "lock", "notifications", "osd"}
     for name in sorted(set(document) - known):
         warn(f"unknown section [{name}]" if isinstance(document[name], dict) else f"{name} is outside a section")

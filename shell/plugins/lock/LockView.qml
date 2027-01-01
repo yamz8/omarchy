@@ -234,6 +234,12 @@ Item {
       }
     }
 
+    WallpaperWidgets {
+      path: root.themed && wallpaper.ready ? root.backgroundPath : ""
+      config: root.config.wallpaper
+      now: root.now
+    }
+
     PlacedWidgets {
       model: root.themed ? Util.widgetList(root.config.widgets) : []
       now: root.now
